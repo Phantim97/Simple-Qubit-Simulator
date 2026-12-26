@@ -108,7 +108,21 @@ TEST(every_gate_undoes_itself)
 	start.H()->Y();
 	Qubit q = start;
 	q.X()->X()->Y()->Y()->Z()->Z()->H()->H();
-	CHECK(q == start);
+	CHECK(q.amplitudes() == start.amplitudes());
+}
+
+TEST(equality_ignores_global_phase_only)
+{
+	Qubit z(1), y(0), plus(0), minus(1);
+	CHECK(*z.Z() == Qubit(1)); // -|1>
+	CHECK(*y.Y() == Qubit(1)); // i|1>
+	CHECK(!(z.amplitudes() == Qubit(1).amplitudes()));
+	plus.H();
+	minus.H();
+	CHECK(!(plus == minus)); // a relative phase is a real difference
+	CHECK(!(Qubit(0) == Qubit(1)));
+	CHECK(!(plus == Qubit(0)));
+	CHECK(!(plus == Qubit(1)));
 }
 
 TEST(probabilities_always_sum_to_one)

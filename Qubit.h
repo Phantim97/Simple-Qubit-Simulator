@@ -68,8 +68,10 @@ public:
 		return { std::norm(amplitude_.alpha), std::norm(amplitude_.beta) };
 	}
 
+	//Same physical state: |1>, -|1> and i|1> can't be told apart by any measurement, so they are equal.
+	//Compare amplitudes() to see the phase. a1*b2 - a2*b1 is 0 only when one state is a multiple of the other.
 	bool operator==(const Qubit& q) const
 	{
-		return this->amplitude_ == q.amplitude_;
+		return std::abs(amplitude_.alpha * q.amplitude_.beta - q.amplitude_.alpha * amplitude_.beta) < 1e-9;
 	}
 };
