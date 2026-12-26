@@ -5,3 +5,10 @@ Supports a curcuit-like implementation upon instantiating the qubit:
 Qubit q(0);
 
 q.H()->Z()->H()->M(); //|0> goes to |1>
+## Tests
+
+```sh
+cmake -S tests -B build-tests
+cmake --build build-tests
+ctest --test-dir build-tests --output-on-failure
+```
