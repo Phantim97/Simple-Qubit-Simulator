@@ -1,4 +1,5 @@
 #pragma once
+#include <cmath>
 #include <complex>
 
 //Probability of a State
@@ -6,17 +7,6 @@ struct Probability
 {
 	double s0 = .5;
 	double s1 = .5;
-
-	void set_state(const bool init_state)
-	{
-		this->s0 = !init_state;
-		this->s1 = init_state;
-	}
-
-	bool operator==(const Probability&other) const
-	{
-		return this->s0 == other.s0 && this->s1 == other.s1;
-	}
 };
 
 struct Amplitudes
@@ -24,44 +14,38 @@ struct Amplitudes
 	std::complex<double> alpha = { 0,0 };
 	std::complex<double> beta = { 0 ,0 };
 
-	void set_amplitudes(const bool state)
-	{
-		if (state == 0)
-		{
-			alpha.real(1);
-			alpha.imag(0);
-		}
-		else
-		{
-			beta.real(1);
-			alpha.imag(0);
-		}
-	}
-
+	//Gates round a little, so compare with a tolerance
 	bool operator==(const Amplitudes& other) const
 	{
-		return this->alpha == other.alpha && this->beta == other.beta;
+		constexpr double tolerance = 1e-9;
+		return std::abs(this->alpha - other.alpha) < tolerance && std::abs(this->beta - other.beta) < tolerance;
 	}
+};
+
+//2x2 matrix, row by row
+struct Gate
+{
+	std::complex<double> m00, m01;
+	std::complex<double> m10, m11;
 };
 
 class Qubit
 {
 private:
 	//Note |psi> = a|0> + b|1> where |a|^2 + |b|^2 = 1 (alpha and beta)
-	Probability probability_;
 	Amplitudes amplitude_;
+
+	Qubit* apply(const Gate& g);
 public:
 	Qubit(const bool state)
 	{
-		probability_.set_state(state);
-
-		if (probability_.s0 == 1)
+		if (state)
 		{
-			amplitude_.alpha = 1;
+			amplitude_.beta = 1;
 		}
 		else
 		{
-			amplitude_.beta = 1;
+			amplitude_.alpha = 1;
 		}
 	}
 
@@ -70,10 +54,22 @@ public:
 	Qubit* Z();
 	Qubit* H();
 
+	//Measure: picks 0 or 1 by probability, and the qubit stays in that state
 	Qubit* M();
+
+	const Amplitudes& amplitudes() const
+	{
+		return amplitude_;
+	}
+
+	//Always follows from the amplitudes: |a|^2 and |b|^2
+	Probability probability() const
+	{
+		return { std::norm(amplitude_.alpha), std::norm(amplitude_.beta) };
+	}
 
 	bool operator==(const Qubit& q) const
 	{
-		return this->amplitude_ == q.amplitude_ && this->probability_ == q.probability_;
+		return this->amplitude_ == q.amplitude_;
 	}
 };
