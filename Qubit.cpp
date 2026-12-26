@@ -50,8 +50,7 @@ Qubit* Qubit::Z()
 	{
 		probability_.s0 = 0.5;
 		probability_.s1 = 0.5;
-		amplitude_.alpha.real(amplitude_.alpha.real() * -1);
-		amplitude_.alpha.imag(amplitude_.alpha.imag() * -1);
+		//Z = diag(1, -1): only beta changes sign. Flipping both is a global phase, so no change at all.
 		amplitude_.beta.real(amplitude_.beta.real() * -1);
 		amplitude_.beta.imag(amplitude_.beta.imag() * -1);
 	}
