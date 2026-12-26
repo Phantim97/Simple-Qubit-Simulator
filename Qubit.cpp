@@ -1,123 +1,59 @@
 #include "Qubit.h"
 #include <iostream>
+#include <random>
 
-//Pauli-X Gate
+//Every gate is a 2x2 matrix times the amplitudes
+Qubit* Qubit::apply(const Gate& g)
+{
+	const std::complex<double> a = amplitude_.alpha;
+	const std::complex<double> b = amplitude_.beta;
+	amplitude_.alpha = g.m00 * a + g.m01 * b;
+	amplitude_.beta = g.m10 * a + g.m11 * b;
+	return this;
+}
+
+//Pauli-X Gate: swaps the amplitudes
 Qubit* Qubit::X()
 {
-	//Just a NOT Gate for the Computational Basis States
-	if (probability_.s0 == 1.0)
-	{
-		probability_.s1 = 1;
-		probability_.s0 = 0;
-		amplitude_.alpha.real(0);
-		amplitude_.beta.real(1);
-	}
-	else if (probability_.s1 == 1.0)
-	{
-		probability_.s0 = 1;
-		probability_.s1 = 0;
-
-		amplitude_.alpha.real(1);
-		amplitude_.beta.real(0);
-		
-	}
-
-	return this;
+	return apply({ 0, 1, 1, 0 });
 }
 
 //Pauli-Y Gate
 Qubit* Qubit::Y()
 {
-	//Y Gate on Computational Basis state is really an X Gate
-	if (probability_.s0 == 1 || probability_.s1 == 1)
-	{
-		this->X();
-	}
-	else
-	{
-		amplitude_.alpha.real(amplitude_.alpha.real() * -1);
-		amplitude_.beta.real(amplitude_.beta.real() * -1);
-	}
-
-	return this;
+	const std::complex<double> i(0, 1);
+	return apply({ 0, -i, i, 0 });
 }
 
-//Pauli-Z Gate
+//Pauli-Z Gate: only beta changes sign
 Qubit* Qubit::Z()
 {
-	//Z Gate has no effect on the computational basis states |0> and |1>
-	if (probability_.s0 != 1 && probability_.s1 != 1)
-	{
-		probability_.s0 = 0.5;
-		probability_.s1 = 0.5;
-		//Z = diag(1, -1): only beta changes sign. Flipping both is a global phase, so no change at all.
-		amplitude_.beta.real(amplitude_.beta.real() * -1);
-		amplitude_.beta.imag(amplitude_.beta.imag() * -1);
-	}
-
-	return this;
+	return apply({ 1, 0, 0, -1 });
 }
 
 //Hadamard Gate
 Qubit* Qubit::H()
 {
-	//Computational Basis State Conditions
-	if (probability_.s0 == 1 || probability_.s1 == 1)
-	{
-		int sign = 1;
-		if (probability_.s1 == 1) //if |1> we need to invert the amplitude
-		{
-			sign = -1;
-		}
-
-		probability_.s0 = .5;
-		probability_.s1 =.5;
-		amplitude_.alpha.real(1 / sqrt(2));
-		amplitude_.beta.real(sign * 1 / sqrt(2));
-	}
-	else if (amplitude_.beta.real() == 1 / sqrt(2)) //Back to |0>
-	{
-		probability_.s0 = 1;
-		probability_.s1 =0;
-		amplitude_.alpha.real(1);
-		amplitude_.beta.real(0);
-	}
-	else if (amplitude_.beta.real() == - 1/sqrt(2)) //Back to |1>
-	{
-		probability_.s0 = 0 ;
-		probability_.s1 = 1.0;
-		amplitude_.alpha.real(0);
-		amplitude_.beta.real(1);
-	}
-
-	return this;
+	const double r = 1 / std::sqrt(2.0);
+	return apply({ r, r, r, -r });
 }
 
 //Measure
 Qubit* Qubit::M()
 {
+	const Probability p = probability();
+
 	//Provide Probabilities of |0>, |1> and Amplitudes alpha and beta
-	std::cout << "Probabilities: |0> = " << probability_.s0
-		<< " || |1> = " << probability_.s1 << "\nAmplitudes: ["
+	std::cout << "Probabilities: |0> = " << p.s0
+		<< " || |1> = " << p.s1 << "\nAmplitudes: ["
 		<< amplitude_.alpha.real() << " + " << amplitude_.alpha.imag()
 		<< "i, " << amplitude_.beta.real() << " + " << amplitude_.beta.imag() << "i]\n\n";
 
-	//Primitve Rand needed for a 50/50 since there is no S,T,S+,T+ gates implemented
-	//Which would move the state away from the equator of the Bloch Sphere
-	int computational_bit = 0;
+	static thread_local std::mt19937 rng(std::random_device{}());
+	const bool computational_bit = std::uniform_real_distribution<double>(0, p.s0 + p.s1)(rng) >= p.s0;
 
-	if (probability_.s0 == 1)
-	{
-		computational_bit = 0;
-	}
-	else if (probability_.s1 == 1)
-	{
-		computational_bit = 1;
-	}
-	else
-	{
-		computational_bit = rand() % 2;
-	}
+	//Measuring collapses the state, so measuring again gives the same value
+	*this = Qubit(computational_bit);
 
 	std::cout << "Actual Measured Value: [" << computational_bit << "]\n";
 	return this;
